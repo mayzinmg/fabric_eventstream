@@ -1,0 +1,11 @@
+{
+    "event_type": "OrderPlaced",
+    "order_id": "001",
+    "store_id": "S001",
+    "items": [
+        "Item1",
+        "Item2"
+    ],
+    "amount": 100.0,
+    "occurred_at": "2023-10-01T10:00:00Z"
+}
