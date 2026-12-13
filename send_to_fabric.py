@@ -17,8 +17,8 @@ def main():
         "sasl.username": "$ConnectionString",
         "sasl.password": os.environ["FABRIC_KAFKA_CONNECTION_STRING"],
     })
-    json_string = json.dumps(vars(OrderPlaced("OrderPlaced", "002", "S001", ["Item1", "Item2"], 100.0, datetime.now(timezone.utc).isoformat())))
-    producer.produce("esehsgfsjzsuxaqfjsl5rt_eh", key="002", value=json_string)
+    json_string = json.dumps(vars(OrderPlaced("OrderPlaced", "003", "S-LATE-LAB", ["Item1", "Item2"], 100.0, datetime.now(timezone.utc).isoformat())))
+    producer.produce("esehsgfsjzsuxaqfjsl5rt_eh", key="003", value=json_string)
     producer.flush(10)
 
 if __name__ == "__main__":

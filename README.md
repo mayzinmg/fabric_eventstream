@@ -15,7 +15,7 @@ Open PowerShell in the cloned repository. The lab was developed with Python 3.13
 
 ```powershell
 python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install confluent-kafka python-dotenv
+.\.venv\Scripts\python.exe -m pip install confluent-kafka python-dotenv fastapi uvicorn
 ```
 
 Create a local `.env` beside `send_to_fabric.py`. Fill in the bootstrap server and full connection string from the **Kafka** tab of the published Fabric custom endpoint.
@@ -74,9 +74,25 @@ PosOrders
 | order by OrderMinute desc
 ```
 
-## Next exercises
+## Kitchen board API checkpoint
 
-- Send two orders in successive event-time minutes, then send a third order whose timestamp falls in the first minute. Compare the counts before and after.
-- Compare tumbling and hopping windows, then test how a streaming aggregation handles events that arrive after a window finalizes.
-- Run multiple consumers in one Kafka group and observe partition reassignment and offset recovery.
-- Build the kitchen board with FastAPI and a plain HTML page. Publish status events keyed by `order_id`, move an order through all three columns, and verify the board can recover its state after a restart.
+Start the sample API from the repository folder.
+
+```powershell
+.\.venv\Scripts\python.exe -m uvicorn board_api:app
+```
+
+Open [GET /orders](http://127.0.0.1:8000/orders). The verified response contains order `001-8` with status `Incoming`. The endpoint currently serves a sample dictionary. The Kafka consumer maintains its own in-memory order list, keyed by `order_id`.
+
+## Streaming exercises completed
+
+- Compared one-minute tumbling buckets with overlapping two-minute hopping windows in KQL.
+- Simulated window closure in `watermark_lab.py`. The three test watermarks produced counts of **2, 1, 1**.
+- Ran two consumers in one Kafka group. After one stopped, the remaining consumer read from all three partitions.
+- Verified that `consumer.py` collects incoming orders in memory and reports a unique-order count.
+
+## Next milestones
+
+1. Connect the Kafka consumer to the FastAPI order list and verify that fresh orders appear at `GET /orders`.
+2. Build the **Incoming**, **Preparing**, and **Ready** columns and wire the status buttons to Kafka events keyed by `order_id`.
+3. Verify that the board recovers the correct order status after a restart.
