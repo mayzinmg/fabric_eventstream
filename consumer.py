@@ -1,3 +1,5 @@
+import json
+
 from confluent_kafka import Consumer,KafkaError
 
 def main():
@@ -6,6 +8,7 @@ def main():
         'group.id': 'board-dev','auto.offset.reset': 'earliest'
     })
     consumer.subscribe(['pos.orders'])
+    orders = {}
     while True:
         msg = consumer.poll(1.0)
         if msg is None:
@@ -17,6 +20,22 @@ def main():
                 print(f"Error occurred: {msg.error().str()}")
         else:
             print(f"Received message: {msg.value().decode('utf-8')}")
+            print(f"Partition={msg.partition()} Offset={msg.offset()}")
+            order = json.loads(msg.value())
+
+            if order["event_type"] != "OrderPlaced":
+                continue
+
+            order_id = order["order_id"]
+            order["status"] = "Incoming"
+            orders[order_id] = order
+
+            print(
+                f"Order={order_id} | "
+                f"Partition={msg.partition()} Offset={msg.offset()} | "
+                f"Unique orders={len(orders)}"
+            )
+   
             
 if __name__ == "__main__":
     main()
