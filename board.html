@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Kitchen Queue</title>
+</head>
+<body>
+  <h1>Kitchen Queue</h1>
+  <h2>Incoming</h2>
+  <ul id="incoming-orders"></ul>
+  <h2>Preparing</h2>
+  <ul id="preparing-orders"></ul>
+  <h2>Completed</h2>
+  <ul id="completed-orders"></ul>
+  <script>
+    async function loadOrders() {
+  const response = await fetch("/orders");
+  if (!response.ok) {
+    throw new Error(`GET /orders returned HTTP ${response.status}`);
+  }
+
+  const orders = await response.json();
+  const list = document.getElementById("incoming-orders");
+  const preparinglist = document.getElementById("preparing-orders");
+  const completedlist = document.getElementById("completed-orders");
+  list.replaceChildren();
+  preparinglist.replaceChildren();
+  completedlist.replaceChildren();
+
+  for (const order of orders) {
+    const row = document.createElement("li");
+    row.textContent = `${order.order_id} — ${order.items.join(", ")}`;
+    const status = order.status.toLowerCase();
+
+        switch (status) {
+        case "preparing":
+            preparinglist.appendChild(row)
+            break;
+        case "completed": // Grouped cases share the same code block
+            completedlist.appendChild(row)
+            break;
+        default:
+           list.appendChild(row);
+        }
+    
+  }
+}
+    async function refreshBoard() {
+        try {
+            await loadOrders();
+        } catch (error) {
+            console.error("Could not refresh orders", error);
+        } finally {
+            setTimeout(refreshBoard, 2000);
+        }
+        }
+
+    refreshBoard();
+  </script>
+</body>
+</html>

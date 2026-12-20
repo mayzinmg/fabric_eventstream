@@ -1,6 +1,6 @@
 # Kafka Kitchen Queue
 
-A hands-on streaming lab that uses simulated POS orders to learn Kafka and Microsoft Fabric. The goal is an interactive kitchen board with **Incoming**, **Preparing**, and **Ready** columns.
+A hands-on streaming lab that uses simulated POS orders to learn Kafka and Microsoft Fabric. The goal is an interactive kitchen board with **Incoming**, **Preparing**, and **Completed** columns.
 
 ## What works today
 
@@ -74,15 +74,21 @@ PosOrders
 | order by OrderMinute desc
 ```
 
-## Kitchen board API checkpoint
+## Run the kitchen board
 
-Start the sample API from the repository folder.
+Start Docker Desktop and the local Kafka broker. Stop any standalone consumer in the `board-dev` group so the board can read all three partitions. From the repository folder, start the API.
 
 ```powershell
 .\.venv\Scripts\python.exe -m uvicorn board_api:app
 ```
 
-Open [GET /orders](http://127.0.0.1:8000/orders). The verified response contains order `001-8` with status `Incoming`. The endpoint currently serves a sample dictionary. The Kafka consumer maintains its own in-memory order list, keyed by `order_id`.
+1. Open the [kitchen board](http://127.0.0.1:8000/) and run `main.py` in another terminal to send test orders.
+2. Confirm an order appears under **Incoming**. The browser fetches [GET /orders](http://127.0.0.1:8000/orders) about every two seconds.
+3. In [FastAPI docs](http://127.0.0.1:8000/docs), execute `POST /orders/{order_id}/prepare` with that order's ID. A `202 Accepted` response confirms delivery to Kafka. The order moves to **Preparing** after the consumer applies the event and the board refreshes.
+
+FastAPI starts the Kafka consumer in a background thread. The consumer updates a shared dictionary keyed by `order_id`, and `GET /orders` returns a snapshot under the same lock. The prepare endpoint publishes `OrderPreparing` to `pos.orders` using the order ID as its Kafka key. The consumer preserves the existing order details and applies the status change. A repeated `OrderPlaced` leaves an existing card's status intact.
+
+Verified in the browser with orders `001-1` and `001-8` under **Preparing**. Board state currently lives in memory and clears on restart.
 
 ## Streaming exercises completed
 
@@ -93,6 +99,7 @@ Open [GET /orders](http://127.0.0.1:8000/orders). The verified response contains
 
 ## Next milestones
 
-1. Connect the Kafka consumer to the FastAPI order list and verify that fresh orders appear at `GET /orders`.
-2. Build the **Incoming**, **Preparing**, and **Ready** columns and wire the status buttons to Kafka events keyed by `order_id`.
-3. Verify that the board recovers the correct order status after a restart.
+1. Add the **Start preparing** button to call the verified endpoint from the board.
+2. Add the **Completed** transition and button, then style the three columns.
+3. Verify order status recovery after a restart.
+4. Connect the board and Fabric analytics to a shared cloud stream and verify the same order lifecycle in both views.
