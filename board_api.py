@@ -66,3 +66,32 @@ def prepare_order(order_id: str):
         raise HTTPException(status_code=503, detail="Kafka delivery not confirmed")
 
     return {"order_id": order_id, "event_type": "OrderPreparing"}
+
+@app.post("/orders/{order_id}/complete", status_code=202)
+def prepare_order(order_id: str):
+    with order_lock:
+        order = orders.get(order_id)
+        if order is None:
+            raise HTTPException(status_code=404, detail="Order not found")
+        if order["status"] != "Preparing":
+            raise HTTPException(status_code=409, detail="Order must be Preparing")
+
+    event = {
+        "event_type": "OrderCompleted",
+        "order_id": order_id,
+        "occurred_at": datetime.now(timezone.utc).isoformat(),
+    }
+
+    delivery_results = []
+    producer.produce(
+        "pos.orders",
+        key=order_id,
+        value=json.dumps(event),
+        on_delivery=lambda error, message: delivery_results.append(error),
+    )
+    producer.flush(10)
+
+    if not delivery_results or delivery_results[0] is not None:
+        raise HTTPException(status_code=503, detail="Kafka delivery not confirmed")
+
+    return {"order_id": order_id, "event_type": "OrderCompleted"}

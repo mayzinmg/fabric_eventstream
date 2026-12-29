@@ -1,3 +1,166 @@
+<style>
+  * {
+    box-sizing: border-box;
+  }
+
+  body {
+    margin: 0;
+    padding: clamp(1rem, 4vw, 3rem);
+    background: #eef2f7;
+    color: #182337;
+    font: 1rem/1.5 system-ui, sans-serif;
+  }
+
+  h1 {
+    max-width: 84rem;
+    margin: 0 auto 1.25rem;
+    font-size: clamp(2rem, 4vw, 3.25rem);
+    line-height: 1.05;
+    letter-spacing: -0.04em;
+  }
+
+  .boards {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    gap: 1.25rem;
+    max-width: 84rem;
+    margin: 0 auto;
+    align-items: start;
+  }
+
+  .boards > section {
+    min-width: 0;
+    padding: clamp(1rem, 3vw, 1.75rem);
+    border-radius: 1.25rem;
+    box-shadow: 0 8px 24px #18233712;
+  }
+
+  .boards > section[aria-labelledby="kitchen-title"] {
+    background: #fff;
+    border: 1px solid #dce4ef;
+  }
+
+  .boards > section[aria-labelledby="pickup-title"] {
+    background: #111b2e;
+    color: #f3f7ff;
+    border: 1px solid #26354e;
+  }
+
+  #kitchen-title,
+  #pickup-title {
+    margin: 0 0 1.25rem;
+    padding-bottom: 0.8rem;
+    border-bottom: 1px solid #8798b34d;
+    font-size: 1.5rem;
+  }
+
+  .boards h3,
+  .boards h2:not([id]) {
+    margin: 1.25rem 0 0.55rem;
+    font-size: 1rem;
+  }
+
+  .boards ul {
+    display: grid;
+    gap: 0.55rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  #incoming-orders li,
+  #preparing-orders li,
+  #completed-orders li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.65rem;
+    padding: 0.7rem 0.8rem;
+    border-radius: 0.65rem;
+    border-inline-start: 0.25rem solid var(--accent);
+    background: var(--card-bg);
+    overflow-wrap: anywhere;
+  }
+
+  #incoming-orders {
+    --accent: #2563eb;
+    --card-bg: #eff6ff;
+  }
+
+  #preparing-orders {
+    --accent: #7c3aed;
+    --card-bg: #f5f0ff;
+  }
+
+  #completed-orders {
+    --accent: #00846f;
+    --card-bg: #e9f8f4;
+  }
+
+  .boards button {
+    min-height: 2.75rem;
+    padding: 0.45rem 0.8rem;
+    border: 0;
+    border-radius: 0.5rem;
+    background: #1e40af;
+    color: #fff;
+    font: inherit;
+    font-weight: 650;
+    cursor: pointer;
+  }
+
+  #preparing-orders button {
+    background: #5b21b6;
+  }
+
+  .boards button:hover:not(:disabled) {
+    filter: brightness(1.18);
+  }
+
+  .boards button:focus-visible {
+    outline: 3px solid #2563eb;
+    outline-offset: 3px;
+  }
+
+  .boards button:disabled {
+    opacity: 0.55;
+    cursor: wait;
+  }
+
+  #pickup-preparing,
+  #pickup-ready {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr));
+  }
+
+  #pickup-preparing li,
+  #pickup-ready li {
+    padding: 0.8rem 0.5rem;
+    border-radius: 0.65rem;
+    text-align: center;
+    font-size: clamp(1.5rem, 3vw, 2.25rem);
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+  }
+
+  #pickup-preparing li {
+    background: #243455;
+    color: #dbe8ff;
+  }
+
+  #pickup-ready li {
+    background: #6ee7d0;
+    color: #07372e;
+  }
+
+  @media (max-width: 760px) {
+    .boards {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+
 <!doctype html>
 <html lang="en">
 <head>
@@ -5,7 +168,10 @@
   <title>Kitchen Queue</title>
 </head>
 <body>
-  <h1>Kitchen Queue</h1>
+<main class="boards">
+  <section aria-labelledby="kitchen-title">
+    <h2 id="kitchen-title">Kitchen board</h2>
+      <h1>Kitchen Queue</h1>
   <h2>Incoming</h2>
   <ul id="incoming-orders"></ul>
   <h2>Preparing</h2>
@@ -23,9 +189,13 @@
   const list = document.getElementById("incoming-orders");
   const preparinglist = document.getElementById("preparing-orders");
   const completedlist = document.getElementById("completed-orders");
+  const pickuppreparinglist = document.getElementById("pickup-preparing");
+  const pickupreadylist = document.getElementById("pickup-ready");
   list.replaceChildren();
   preparinglist.replaceChildren();
   completedlist.replaceChildren();
+  pickuppreparinglist.replaceChildren();
+  pickupreadylist.replaceChildren();
 
   for (const order of orders) {
     const row = document.createElement("li");
@@ -33,11 +203,65 @@
     const status = order.status.toLowerCase();
 
         switch (status) {
-        case "preparing":
-            preparinglist.appendChild(row)
+          case "incoming": {
+        const button = document.createElement("button");
+        button.textContent = "Start preparing";
+
+        button.addEventListener("click", async () => {
+          try {
+            const response = await fetch(
+              `/orders/${encodeURIComponent(order.order_id)}/prepare`,
+              { method: "POST" }
+            );
+
+            if (!response.ok) {
+              throw new Error(`Prepare request failed (HTTP ${response.status})`);
+            }
+          } catch (error) {
+            alert(error.message);
+          }
+        });
+
+      row.appendChild(button);
+      list.appendChild(row);
+      break;
+    }
+        case "preparing": {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.textContent = "Mark completed";
+
+  button.addEventListener("click", async () => {
+    button.disabled = true;
+
+    try {
+      const response = await fetch(
+        `/orders/${encodeURIComponent(order.order_id)}/complete`,
+        { method: "POST" }
+      );
+
+      if (!response.ok) {
+        throw new Error(`Complete request failed (HTTP ${response.status})`);
+      }
+    } catch (error) {
+      button.disabled = false;
+      alert(error.message);
+    }
+  });
+
+  row.appendChild(button);
+  preparinglist.appendChild(row);
+  const prepareRow = document.createElement("li");
+  prepareRow.textContent = order.order_id;
+  pickuppreparinglist.appendChild(prepareRow);
+  break;
+}
             break;
         case "completed": // Grouped cases share the same code block
             completedlist.appendChild(row)
+              const pickupRow = document.createElement("li");
+              pickupRow.textContent = order.order_id;
+              pickupreadylist.appendChild(pickupRow);
             break;
         default:
            list.appendChild(row);
@@ -57,5 +281,16 @@
 
     refreshBoard();
   </script>
+  </section>
+
+  <section aria-labelledby="pickup-title">
+    <h2 id="pickup-title">Customer pickup</h2>
+    <h3>Preparing</h3>
+    <ul id="pickup-preparing"></ul>
+    <h3>Ready for pickup</h3>
+    <ul id="pickup-ready"></ul>
+  </section>
+</main>
 </body>
 </html>
+

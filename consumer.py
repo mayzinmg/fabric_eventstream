@@ -37,6 +37,10 @@ def consume_order(orders,stop_event,orders_lock):
                         existing_order = orders.get(order_id)
                         if existing_order and existing_order["status"] == "Incoming":
                             orders[order_id] = {**existing_order, "status": "Preparing"}
+                    elif event_type=="OrderCompleted":
+                        existing_order= orders.get(order_id)
+                        if existing_order and existing_order["status"] == "Preparing":
+                            orders[order_id] = {**existing_order, "status": "Completed"}
                                 
                 print(
                     f"Order={order_id} | "
