@@ -1,18 +1,25 @@
 from threading import Event, Lock, Thread
 import json
+from confluent_kafka import Consumer, KafkaError, OFFSET_BEGINNING
 
-from confluent_kafka import Consumer,KafkaError
+def replay_partitions(consumer, partitions):
+    for partition in partitions:
+        partition.offset = OFFSET_BEGINNING
+    consumer.assign(partitions)
 
-def consume_order(orders,stop_event,orders_lock):
+def consume_order(orders,stop_event,orders_lock, group_id="kitchen-board"):
     consumer = Consumer({
     "bootstrap.servers": "127.0.0.1:9092",
     "broker.address.family": "v4",
-    "group.id": "board-dev",
+     "group.id": group_id,
     "auto.offset.reset": "earliest",
 })
     try:
+        if group_id == "kitchen-board":
+            consumer.subscribe(["pos.orders"], on_assign=replay_partitions)
+        else:
+            consumer.subscribe(["pos.orders"])
       
-        consumer.subscribe(['pos.orders'])
         while not stop_event.is_set():
             msg = consumer.poll(1.0)
             if msg is None:
@@ -51,4 +58,4 @@ def consume_order(orders,stop_event,orders_lock):
         consumer.close()
             
 if __name__ == "__main__":
-    consume_order({},Event())
+    consume_order({}, Event(), Lock(), group_id="board-dev")
